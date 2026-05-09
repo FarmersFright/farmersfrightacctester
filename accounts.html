@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accounts</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            color: #00ff88;
+        }
+
+        .accounts-container {
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #00ff88;
+            border-radius: 10px;
+            padding: 40px;
+            max-width: 600px;
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.4);
+        }
+
+        .header {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            text-align: center;
+            text-shadow: 0 0 10px #00ff88;
+            border-bottom: 2px solid #00ff88;
+            padding-bottom: 20px;
+        }
+
+        .account {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00cc66;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 15px rgba(0, 204, 102, 0.2);
+        }
+
+        .account-name {
+            font-size: 22px;
+            font-weight: bold;
+            color: #00ff88;
+            margin-bottom: 10px;
+            text-shadow: 0 0 8px #00ff88;
+        }
+
+        .account-details {
+            font-size: 14px;
+            color: #00cc66;
+            line-height: 1.8;
+        }
+
+        .account-details div {
+            margin-bottom: 5px;
+        }
+
+        .label {
+            color: #009944;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .status.active {
+            background: #00ff88;
+            color: #000;
+        }
+
+        .status.inactive {
+            background: #cc0000;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="accounts-container">
+        <div class="header">⚙️ DETECTED ACCOUNTS ⚙️</div>
+
+        <div class="account">
+            <div class="account-name">Fate</div>
+            <div class="account-details">
+                <div><span class="label">Username:</span> Fate</div>
+                <div><span class="label">Email:</span> fate@farmersfright.com</div>
+                <div><span class="label">Last Login:</span> 2 hours ago</div>
+                <div><span class="label">Account Level:</span> ADMIN</div>
+                <div><span class="status active">ACTIVE</span></div>
+            </div>
+        </div>
+
+        <div class="account">
+            <div class="account-name">IlIlIlllllll</div>
+            <div class="account-details">
+                <div><span class="label">Username:</span> IlIlIlllllll</div>
+                <div><span class="label">Email:</span> ilil@farmersfright.com</div>
+                <div><span class="label">Last Login:</span> 5 days ago</div>
+                <div><span class="label">Account Level:</span> USER</div>
+                <div><span class="status inactive">INACTIVE</span></div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farmer's Fright - Account Verifier</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            background: #000;
+        }
+
+        /* Scanning Screen */
+        #scanningScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 1;
+            transition: opacity 0.5s ease-out;
+        }
+
+        #scanningScreen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .scanner-container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin-bottom: 40px;
+        }
+
+        .scanner-circle {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 3px solid #00ff88;
+            border-radius: 50%;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .scanner-circle:nth-child(2) {
+            animation-delay: 0.5s;
+            border-color: #00cc66;
+        }
+
+        .scanner-circle:nth-child(3) {
+            animation-delay: 1s;
+            border-color: #009944;
+        }
+
+        .scanner-dot {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #00ff88;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 20px #00ff88;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(0.8);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1.3);
+                opacity: 0;
+            }
+        }
+
+        .scan-text {
+            color: #00ff88;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #00ff88;
+            letter-spacing: 2px;
+        }
+
+        .scan-status {
+            color: #00cc66;
+            font-size: 16px;
+            margin-top: 30px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .progress-bar {
+            width: 300px;
+            height: 4px;
+            background: #1a3a3a;
+            border-radius: 2px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #00cc66);
+            width: 0%;
+            animation: progress 30s linear forwards;
+            box-shadow: 0 0 10px #00ff88;
+        }
+
+        @keyframes progress {
+            0% {
+                width: 0%;
+            }
+            100% {
+                width: 100%;
+            }
+        }
+
+        .popup-overlay.show-help {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .popup-box-help {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff0000 100%);
+            border: 4px solid #ffff00;
+            border-radius: 10px;
+            padding: 40px;
+            max-width: 600px;
+            box-shadow: 0 0 50px rgba(255, 0, 0, 0.8), inset 0 0 20px rgba(255, 255, 0, 0.3);
+            text-align: center;
+            animation: popupShake 0.6s ease-out;
+        }
+
+        @keyframes popupShake {
+            0%, 100% {
+                transform: translate(0, 0) scale(0.8);
+            }
+            25% {
+                transform: translate(-10px, -10px) scale(1);
+            }
+            50% {
+                transform: translate(10px, 10px) scale(1);
+            }
+            75% {
+                transform: translate(-10px, 10px) scale(1);
+            }
+        }
+
+        .popup-title-help {
+            color: #ffff00;
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-shadow: 0 0 15px #ff0000, 0 0 5px #ffff00;
+            letter-spacing: 3px;
+        }
+
+        .popup-message-help {
+            color: #fff;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            text-shadow: 0 0 10px #ff0000;
+        }
+
+        /* Video Container */
+        #videoContainer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 999;
+            opacity: 0;
+            transition: opacity 0.3s ease-in;
+        }
+
+        #videoContainer.visible {
+            opacity: 1;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .scan-paths {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-top: 30px;
+            height: 40px;
+            min-width: 400px;
+        }
+
+        .scan-path {
+            color: #00ff88;
+            opacity: 0;
+            animation: typePath 0.4s ease-in-out forwards;
+            text-shadow: 0 0 5px #00ff88;
+            letter-spacing: 1px;
+        }
+
+        @keyframes typePath {
+            0% {
+                opacity: 0;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
+
+        /* Popup Modal */
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease-in;
+        }
+
+        .popup-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .popup-box {
+            background: linear-gradient(135deg, #ff3333 0%, #cc0000 100%);
+            border: 3px solid #ff0000;
+            border-radius: 10px;
+            padding: 30px;
+            max-width: 500px;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.6);
+            text-align: center;
+            animation: popupBounce 0.5s ease-out;
+        }
+
+        @keyframes popupBounce {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .popup-title {
+            color: #fff;
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .popup-message {
+            color: #fff;
+            font-size: 18px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .popup-button {
+            background: #fff;
+            color: #cc0000;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .popup-button:hover {
+            background: #ff9999;
+            color: #fff;
+            transform: scale(1.05);
+        }
+
+        /* Bouncing Windows */
+        .bouncing-window {
+            position: fixed;
+            background: linear-gradient(135deg, #ff0000 0%, #cc0000 100%);
+            border: 3px solid #ffff00;
+            border-radius: 5px;
+            padding: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #ffff00;
+            text-shadow: 0 0 10px #ff0000;
+            z-index: 3000;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.8);
+            user-select: none;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: translate(0, 0);
+            }
+            12% {
+                transform: translate(40px, -40px) rotate(5deg);
+            }
+            25% {
+                transform: translate(-60px, 50px) rotate(-5deg);
+            }
+            37% {
+                transform: translate(80px, -30px) rotate(8deg);
+            }
+            50% {
+                transform: translate(-40px, 60px) rotate(-8deg);
+            }
+            62% {
+                transform: translate(50px, -50px) rotate(5deg);
+            }
+            75% {
+                transform: translate(-70px, 40px) rotate(-5deg);
+            }
+            87% {
+                transform: translate(60px, -60px) rotate(8deg);
+            }
+        }
+
+        /* Glitch Overlay */
+        #glitchOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            z-index: 2500;
+            font-family: 'Courier New', monospace;
+            color: #ff0000;
+            font-size: 14px;
+            line-height: 1.1;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow: hidden;
+            pointer-events: none;
+            text-shadow: 0 0 5px #ff0000, 0 0 10px #ff3333;
+            opacity: 0;
+            animation: glitchFill 10s linear forwards;
+        }
+
+        @keyframes glitchFill {
+            0% {
+                opacity: 0;
+            }
+            5% {
+                opacity: 0.2;
+            }
+            15% {
+                opacity: 0.3;
+            }
+            30% {
+                opacity: 0.5;
+            }
+            50% {
+                opacity: 0.7;
+            }
+            75% {
+                opacity: 0.9;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Scanning Screen -->
+    <div id="scanningScreen">
+        <div class="scan-text">ACCOUNT VERIFICATION</div>
+        <div class="scanner-container">
+            <div class="scanner-circle"></div>
+            <div class="scanner-circle"></div>
+            <div class="scanner-circle"></div>
+            <div class="scanner-dot"></div>
+        </div>
+        <div class="scan-status">
+            <div id="statusText">Status: SCANNING SYSTEM FILES...</div>
+            <div id="timer">Time: 30s</div>
+        </div>
+        <div class="scan-paths">
+            <div id="pathDisplay"></div>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill"></div>
+        </div>
+    </div>
+
+    <!-- Popup Modal -->
+    <div id="popupOverlay" class="popup-overlay">
+        <div class="popup-box">
+            <div class="popup-title">⚠️ MALWARE DETECTED! ⚠️</div>
+            <div class="popup-message">
+                Malware detected! Get Farmer's Fright Security to defend!
+            </div>
+            <button class="popup-button" onclick="closePopup()">OK</button>
+        </div>
+    </div>
+
+    <!-- PC Needs Help Popup -->
+    <div id="popupOverlay2" class="popup-overlay">
+        <div class="popup-box-help">
+            <div class="popup-title-help">🚨 YOUR PC NEEDS HELP 🚨</div>
+            <div class="popup-message-help">
+                MY FREAKING WORD BRO
+            </div>
+            <button class="popup-button" onclick="closePopup2()" style="background: #ffff00; font-size: 18px;">HELP ME NOW!!!</button>
+        </div>
+    </div>
+
+    <!-- Video Container (hidden until loaded) -->
+    <div id="videoContainer">
+        <iframe id="rickVideo" 
+                src="https://youtu.be/dQw4w9WgXcQ?si=z9H0F7Gv1KUYIgOr" 
+                allow="autoplay">
+        </iframe>
+    </div>
+
+    <!-- Glitch Overlay -->
+    <div id="glitchOverlay"></div>
+
+    <script>
+        const scanningScreen = document.getElementById('scanningScreen');
+        const popupOverlay = document.getElementById('popupOverlay');
+        const popupOverlay2 = document.getElementById('popupOverlay2');
+        const timerDisplay = document.getElementById('timer');
+        const statusText = document.getElementById('statusText');
+        const pathDisplay = document.getElementById('pathDisplay');
+
+        // System files to scan
+        const systemFiles = [
+            'C:\\Windows\\System32\\kernel32.dll',
+            'C:\\Windows\\System32\\ntdll.dll',
+            'C:\\Windows\\System32\\user32.dll',
+            'C:\\Program Files\\Common Files\\',
+            'C:\\Windows\\Fonts\\',
+            'C:\\ProgramData\\Microsoft\\',
+            'C:\\Windows\\Temp\\',
+            'C:\\Users\\AppData\\Local\\',
+            'C:\\Windows\\System32\\drivers\\',
+            'C:\\Windows\\INF\\'
+        ];
+
+        // Malwares to detect
+        const malwares = [
+            'C:\\Users\\AppData\\Local\\Temp\\svchost32.exe',
+            'C:\\Windows\\System32\\rundll64.exe.virus',
+            'C:\\ProgramData\\Adobe\\Update\\miner.exe',
+            'C:\\Windows\\Temp\\install.bat',
+            'C:\\Users\\Downloads\\setup.scr.infected',
+            'C:\\Windows\\System32\\drivers\\etc\\hosts.malware',
+            'C:\\Program Files\\Common\\update.exe.trojan',
+            'C:\\Temp\\payload.dll',
+            'C:\\Windows\\System32\\lsass.exe.ransomware',
+            'C:\\Users\\AppData\\Roaming\\Microsoft\\malicious.vbs',
+            'C:\\Windows\\prefetch\\cache.backdoor',
+            'C:\\ProgramData\\Windows Defender\\fake.exe',
+            'C:\\Users\\AppData\\Local\\cache.dat.virus',
+            'C:\\Windows\\System32\\config\\SAM.infected',
+            'C:\\Users\\AppData\\Local\\Temp\\crypter.exe'
+        ];
+
+        let totalTime = 30000; // 30 seconds total
+        let systemScanTime = 10000; // First 10 seconds for system files
+        let malwareScanTime = 20000; // Next 20 seconds for malwares
+        let currentIndex = 0;
+        let scanPhase = 'system'; // 'system' or 'malware'
+        let startTime = Date.now();
+
+        function updateProgress() {
+            const elapsed = Date.now() - startTime;
+            const percent = (elapsed / totalTime) * 100;
+            document.querySelector('.progress-fill').style.width = percent + '%';
+        }
+
+        function showSystemFile() {
+            if (currentIndex < systemFiles.length) {
+                const file = systemFiles[currentIndex];
+                const fileElement = document.createElement('div');
+                fileElement.className = 'scan-path';
+                fileElement.textContent = '✓ Scanning: ' + file;
+                pathDisplay.innerHTML = fileElement.innerHTML;
+                currentIndex++;
+            }
+        }
+
+        function showMalware() {
+            if (currentIndex < malwares.length) {
+                const malware = malwares[currentIndex - systemFiles.length];
+                const malElement = document.createElement('div');
+                malElement.className = 'scan-path';
+                malElement.textContent = '⚠️ DETECTED: ' + malware;
+                pathDisplay.innerHTML = malElement.innerHTML;
+                currentIndex++;
+            }
+        }
+
+        function getRandomMalwareName() {
+            const randomMalwares = [
+                'trojan.win32.generic!a',
+                'backdoor.win32.zeus',
+                'ransomware.cryptowall',
+                'worm.mirai.variant',
+                'adware.searchbar.pup',
+                'rootkit.hidden.process',
+                'spyware.keylogger.v2',
+                'exploit.cve.2024.1234',
+                'botnet.command.controller',
+                'trojan.dropper.malicious'
+            ];
+            return randomMalwares[Math.floor(Math.random() * randomMalwares.length)];
+        }
+
+        // Start system file scanning
+        statusText.textContent = 'Status: SCANNING SYSTEM FILES...';
+        const systemInterval = setInterval(() => {
+            showSystemFile();
+            updateProgress();
+        }, 1000);
+
+        // Update timer
+        const timerInterval = setInterval(() => {
+            const elapsed = Date.now() - startTime;
+            const remaining = Math.max(0, Math.ceil((totalTime - elapsed) / 1000));
+            timerDisplay.textContent = `Time: ${remaining}s`;
+        }, 100);
+
+        // Switch to malware scanning after 10 seconds
+        setTimeout(() => {
+            clearInterval(systemInterval);
+            currentIndex = 0;
+            statusText.textContent = 'Status: SCANNING FOR MALWARE...';
+            
+            const malwareInterval = setInterval(() => {
+                showMalware();
+                updateProgress();
+            }, 1333); // 20 malwares in 20 seconds (~1.3s each)
+
+            // After 20 more seconds (total 30), show popups and open tabs
+            setTimeout(() => {
+                clearInterval(malwareInterval);
+                clearInterval(timerInterval);
+
+                // Open accounts file
+                window.open('accounts.html', '_blank');
+
+                // Open 3 tabs with Rick Astley
+                window.open('https://youtu.be/dQw4w9WgXcQ?si=z9H0F7Gv1KUYIgOr', '_blank');
+                window.open('https://youtu.be/dQw4w9WgXcQ?si=z9H0F7Gv1KUYIgOr', '_blank');
+                window.open('https://youtu.be/dQw4w9WgXcQ?si=z9H0F7Gv1KUYIgOr', '_blank');
+                
+                // Show first popup
+                setTimeout(() => {
+                    popupOverlay.classList.add('show');
+                }, 500);
+
+                // Show second popup after a delay
+                setTimeout(() => {
+                    popupOverlay2.classList.add('show-help');
+                }, 2000);
+
+                // Start corruption after 5 seconds
+                setTimeout(() => {
+                    startCorruption();
+                }, 5000);
+            }, malwareScanTime);
+
+        }, systemScanTime);
+
+        function startCorruption() {
+            // Create multiple bouncing windows with different messages
+            const messages = [
+                '⚠️ YOUR PC IS INFECTEDDDD ⚠️',
+                '🚨 CHEATERRRR 🚨',
+                '💀 SYSTEM FAILED 💀',
+                '🔴 CRITICAL ERROR 🔴',
+                '⛔ ACCESS DENIED ⛔',
+                '💥 CORRUPTED 💥',
+                '🚀 VIRUS ALERT 🚀',
+                '☠️ MALWARE DETECTED ☠️'
+            ];
+
+            // Create 8 bouncing windows scattered around
+            messages.forEach((msg, index) => {
+                const window_el = document.createElement('div');
+                window_el.className = 'bouncing-window';
+                window_el.textContent = msg;
+                window_el.style.left = Math.random() * (window.innerWidth - 300) + 'px';
+                window_el.style.top = Math.random() * (window.innerHeight - 100) + 'px';
+                window_el.style.animationDelay = (index * 0.3) + 's';
+                window_el.style.animationDuration = (0.8 + Math.random() * 0.4) + 's';
+                document.body.appendChild(window_el);
+            });
+
+            // Start aggressive glitch effect
+            const glitchOverlay = document.getElementById('glitchOverlay');
+            
+            const glitchChars = '█▓▒░ ░▒▓█ ▓▒ █░ ▓░█ █▒▓ ░█ ▓█░ ░█▒ ▓░ █▓▒ ░▓█░▒ ▓░▒█ ▓ ░ █ ▒ X ✗ ◆ ◇ ■ □ ▲ ▼ ● ○ ★ ✦ ✧ ⚡ ⚠️ ❌ 🔥';
+            
+            // Generate much more glitch content to fill screen
+            let glitchContent = '';
+            for (let i = 0; i < 200; i++) {
+                for (let j = 0; j < Math.floor(Math.random() * 150) + 80; j++) {
+                    glitchContent += glitchChars.charAt(Math.floor(Math.random() * glitchChars.length));
+                }
+                glitchContent += '\n';
+            }
+            
+            glitchOverlay.textContent = glitchContent;
+            
+            // Continuously update glitch text for effect
+            let glitchInterval = setInterval(() => {
+                let newGlitchContent = '';
+                for (let i = 0; i < 200; i++) {
+                    for (let j = 0; j < Math.floor(Math.random() * 150) + 80; j++) {
+                        newGlitchContent += glitchChars.charAt(Math.floor(Math.random() * glitchChars.length));
+                    }
+                    newGlitchContent += '\n';
+                }
+                glitchOverlay.textContent = newGlitchContent;
+            }, 500);
+        }
+
+        function closePopup() {
+            popupOverlay.classList.remove('show');
+        }
+
+        function closePopup2() {
+            popupOverlay2.classList.remove('show-help');
+        }
+    </script>
+</body>
+</html>
